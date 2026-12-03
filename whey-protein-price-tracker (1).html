@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>乳清蛋白比價與評價</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
+  <style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* 隱藏數字輸入框的上下微調箭頭 */
+    input[type="number"].no-spinner::-webkit-inner-spin-button,
+    input[type="number"].no-spinner::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"].no-spinner {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-[#f4f6f9] dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+
+  <!-- 頂部固定操作區 -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-xs transition-colors">
+    <div class="max-w-2xl mx-auto px-3.5 pt-3 pb-2.5 space-y-2.5">
+      <!-- 標題列 + 深淺色切換、暱稱與重新整理 -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <h1 class="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 truncate">乳清比價與評價</h1>
+          <span id="statusBadge" class="shrink-0 text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">載入中...</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="themeToggleBtn" type="button" onclick="toggleTheme()" title="切換深色/淺色模式" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-medium active:scale-95 transition">
+            ☀️ 淺色
+          </button>
+          <button onclick="openUserModal()" class="text-xs px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 font-medium border border-blue-200 dark:border-blue-800 active:scale-95 transition">
+            👤 <span id="currentUserLabel">設定暱稱</span>
+          </button>
+          <button onclick="fetchData(true)" title="重新同步試算表" class="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition">
+            🔄
+          </button>
+        </div>
+      </div>
+
+      <!-- 搜尋框 -->
+      <div class="relative">
+        <input
+          id="searchInput"
+          type="search"
+          oninput="renderList()"
+          placeholder="搜尋品牌、口味或通路（例如：TRYALL、奶茶、好市多）..."
+          class="w-full pl-9 pr-8 py-2 text-sm bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 border border-transparent focus:bg-white dark:focus:bg-slate-900 focus:border-blue-500 rounded-xl outline-none transition"
+        />
+        <span class="absolute left-3 top-2.5 text-slate-400 text-sm">🔍</span>
+        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm">✕</button>
+      </div>
+
+      <!-- 一鍵排序切換 -->
+      <div class="grid grid-cols-4 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-medium">
+        <button data-sort="cp_asc" onclick="setSort('cp_asc')" class="sort-btn py-1.5 rounded-lg transition bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 shadow-2xs font-semibold">CP值最高</button>
+        <button data-sort="kcal_asc" onclick="setSort('kcal_asc')" class="sort-btn py-1.5 rounded-lg transition text-slate-600 dark:text-slate-300">熱量最低</button>
+        <button data-sort="protein_desc" onclick="setSort('protein_desc')" class="sort-btn py-1.5 rounded-lg transition text-slate-600 dark:text-slate-300">蛋白質最高</button>
+        <button data-sort="price_asc" onclick="setSort('price_asc')" class="sort-btn py-1.5 rounded-lg transition text-slate-600 dark:text-slate-300">總價最低</button>
+      </div>
+
+      <!-- 兩層式快速篩選區（不含特價） -->
+      <div class="space-y-1.5">
+        <div id="primaryFilterRow" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs"></div>
+        <div id="subFilterRow" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主體清單與底部常駐無框新增頁框 -->
+  <main class="max-w-2xl mx-auto px-3.5 pt-3 pb-8">
+    <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-2 px-0.5">
+      <span id="resultCount">共 0 款</span>
+      <span id="sortHint">依「元/gP」由低到高排序</span>
+    </div>
+    <div id="productList" class="space-y-2.5"></div>
+
+    <!-- 底部常駐無框頁框（非浮動、不遮蓋卡片，靠右觸發新增） -->
+    <section aria-label="新增乳清入口" class="mt-5 pt-2 flex items-center justify-between gap-3 bg-[#f4f6f9] dark:bg-slate-950 transition-colors">
+      <span class="text-xs text-slate-400 dark:text-slate-500">找不到想比較的口味或價格嗎？</span>
+      <button
+        type="button"
+        onclick="openAddModal()"
+        class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-xs active:scale-95 transition"
+      >
+        ＋新增產品資料
+      </button>
+    </section>
+  </main>
+
+  <!-- 底部浮動比較列 -->
+  <div id="compareBar" class="hidden fixed bottom-5 left-3.5 right-3.5 z-30 max-w-2xl mx-auto">
+    <div class="bg-slate-900 dark:bg-slate-800 text-white border border-slate-700/80 rounded-2xl px-4 py-2.5 shadow-lg flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="text-xs text-slate-300">已勾選 <span id="compareCount" class="font-bold text-white">0</span>/3 款比對</div>
+        <div id="compareNames" class="text-xs font-medium truncate text-blue-300"></div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="clearCompare()" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 dark:bg-slate-700 text-slate-300">清除</button>
+        <button onclick="openCompareModal()" class="text-xs px-3 py-1.5 rounded-lg bg-blue-500 hover:bg-blue-400 text-white font-semibold">開始比對</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. 新增乳清 Modal -->
+  <div id="addModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center">
+    <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-t sm:border border-slate-200 dark:border-slate-800 w-full max-w-lg max-h-[92vh] rounded-t-3xl sm:rounded-2xl overflow-y-auto p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+        <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">新增乳清資料</h2>
+        <button onclick="closeAddModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-lg">✕</button>
+      </div>
+
+      <!-- 快速帶入區：複製既有品項 & 匯入照片自動判別 -->
+      <div class="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">⚡ 快速帶入（可選）</span>
+          <button
+            type="button"
+            onclick="triggerLabelUpload()"
+            class="text-xs px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-medium hover:bg-indigo-100 dark:hover:bg-indigo-900/70 active:scale-95 transition"
+          >
+            ✨ 匯入照片自動判別
+          </button>
+          <input id="labelFileInput" type="file" accept="image/*" class="hidden" onchange="handleLabelFile(event)" />
+        </div>
+        <div id="aiStatusText" class="hidden text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50/80 dark:bg-indigo-950/70 px-2.5 py-1.5 rounded-lg"></div>
+        <div>
+          <select id="copyExistingSelect" onchange="copyFromExisting()" class="w-full text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-700 dark:text-slate-200 outline-none focus:border-blue-500">
+            <option value="">從既有品項複製營養成分與形式...</option>
+          </select>
+        </div>
+      </div>
+
+      <form id="addProductForm" onsubmit="submitNewProduct(event)" class="space-y-3.5 text-sm">
+        <!-- 品牌與口味 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">品牌 *</label>
+            <input id="fBrand" required type="text" placeholder="例如：TRYALL" class="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">口味 *</label>
+            <input id="fFlavor" required type="text" placeholder="例如：黑糖奶茶" class="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500" />
+          </div>
+        </div>
+
+        <!-- 乳清形式 -->
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">乳清形式</label>
+          <div id="typeChips" class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="selectType('濃縮')" data-val="濃縮" class="type-chip px-3 py-1 rounded-full text-xs font-medium bg-blue-600 text-white">濃縮</button>
+            <button type="button" onclick="selectType('分離')" data-val="分離" class="type-chip px-3 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">分離</button>
+            <button type="button" onclick="selectType('水解')" data-val="水解" class="type-chip px-3 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">水解</button>
+            <button type="button" onclick="selectType('植物')" data-val="植物" class="type-chip px-3 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">植物</button>
+          </div>
+        </div>
+
+        <!-- 通路下拉選擇（預設其他/手動輸入）與特價 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="fChannelSelect" class="text-xs font-medium text-slate-600 dark:text-slate-400">通路</label>
+            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 cursor-pointer">
+              <input id="fOnSale" type="checkbox" class="rounded accent-rose-600" />
+              特價中
+            </label>
+          </div>
+          <select id="fChannelSelect" onchange="handleChannelSelectChange()" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500">
+            <option value="OTHER" selected>其他（手動輸入）</option>
+            <option value="好市多">好市多</option>
+            <option value="好市多線上">好市多線上</option>
+            <option value="蝦皮">蝦皮</option>
+            <option value="全聯">全聯</option>
+          </select>
+          <input id="fChannelCustom" type="text" placeholder="手動輸入通路名稱（未填則視為未指定）" class="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500" />
+        </div>
+
+        <!-- 總重量（建議按鈕在重量格上方、無微調箭頭）與售價（無微調箭頭） -->
+        <div class="grid grid-cols-2 gap-2.5 items-end">
+          <div>
+            <div class="flex items-center justify-between gap-1 mb-1 flex-wrap">
+              <label class="text-xs font-medium text-slate-600 dark:text-slate-400">總重量 (g) *</label>
+              <div class="flex gap-1">
+                <button type="button" onclick="setWeight(500)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">500</button>
+                <button type="button" onclick="setWeight(1000)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">1000</button>
+                <button type="button" onclick="setWeight(2000)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">2000</button>
+                <button type="button" onclick="setWeight(2270)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">2270</button>
+                <button type="button" onclick="setWeight(2500)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">2500</button>
+              </div>
+            </div>
+            <input id="fWeight" required type="number" step="any" min="1" inputmode="decimal" oninput="updateLivePreview()" placeholder="例如：1000" class="no-spinner w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">售價（元）*</label>
+            <input id="fPrice" required type="number" step="any" min="1" inputmode="decimal" oninput="updateLivePreview()" placeholder="例如：899" class="no-spinner w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500" />
+          </div>
+        </div>
+
+        <!-- 營養成分（支援每份重量輸入與後台換算，或直接填每 100g） -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <label class="text-xs font-medium text-slate-600 dark:text-slate-400">營養成分 *</label>
+            <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[11px]">
+              <button type="button" id="basisServingBtn" onclick="setNutritionBasis('serving')" class="px-2 py-0.5 rounded-md bg-blue-600 text-white font-medium">依每份重量</button>
+              <button type="button" id="basis100Btn" onclick="setNutritionBasis('100g')" class="px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-300 font-medium">依每 100g</button>
+            </div>
+          </div>
+
+          <div id="servingWeightRow" class="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 rounded-xl px-3 py-2">
+            <span class="text-xs text-slate-600 dark:text-slate-300">每份重量 (g)（由後台換算每 100g）</span>
+            <input id="fServingSize" type="number" step="any" min="0.1" inputmode="decimal" oninput="updateLivePreview()" placeholder="例如：35" class="no-spinner w-24 px-2.5 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500 text-right" />
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <span id="calLabel" class="block text-[11px] text-slate-400 mb-0.5">熱量 (kcal / 每份)</span>
+              <input id="fCal" required type="number" step="any" min="0" inputmode="decimal" oninput="updateLivePreview()" placeholder="135" class="no-spinner w-full px-2.5 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <span id="proLabel" class="block text-[11px] text-slate-400 mb-0.5">蛋白質 (g / 每份)</span>
+              <input id="fPro" required type="number" step="any" min="0.1" inputmode="decimal" oninput="updateLivePreview()" placeholder="28" class="no-spinner w-full px-2.5 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <span id="fatLabel" class="block text-[11px] text-slate-400 mb-0.5">脂肪 (g / 每份)</span>
+              <input id="fFat" required type="number" step="any" min="0" inputmode="decimal" oninput="updateLivePreview()" placeholder="1.9" class="no-spinner w-full px-2.5 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 日期（自動帶入） -->
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span>紀錄日期（自動帶入）</span>
+          <input id="fDate" type="date" class="px-2.5 py-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200" />
+        </div>
+
+        <!-- 即時指標預覽 -->
+        <div class="bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/70 rounded-2xl p-3 flex items-center justify-around text-center">
+          <div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">預估元/gP</div>
+            <div id="prevCp" class="text-base font-bold text-blue-700 dark:text-blue-400">--</div>
+          </div>
+          <div class="h-7 w-px bg-blue-200 dark:bg-blue-800"></div>
+          <div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">預估 KCAL/gP</div>
+            <div id="prevKcal" class="text-base font-bold text-slate-800 dark:text-slate-100">--</div>
+          </div>
+        </div>
+
+        <button id="saveProductBtn" type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold shadow-sm active:scale-[0.99] transition">
+          儲存到試算表
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. 評價詳情與新增 Modal -->
+  <div id="reviewModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center">
+    <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-t sm:border border-slate-200 dark:border-slate-800 w-full max-w-lg max-h-[92vh] rounded-t-3xl sm:rounded-2xl overflow-y-auto p-5 space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div>
+          <h2 id="revProductTitle" class="text-base font-bold text-slate-900 dark:text-slate-100"></h2>
+          <p id="revProductMeta" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeReviewModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-lg">✕</button>
+      </div>
+
+      <!-- 體感標籤統計 -->
+      <div id="revTagStats" class="flex flex-wrap gap-1.5"></div>
+
+      <!-- 既有評價列表 -->
+      <div id="revList" class="space-y-2 max-h-48 overflow-y-auto"></div>
+
+      <!-- 新增評價表單 -->
+      <form onsubmit="submitNewReview(event)" class="border-t border-slate-100 dark:border-slate-800 pt-3 space-y-3 text-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">留下你的評價</span>
+          <div id="starSelector" class="flex gap-1 text-xl cursor-pointer">
+            <button type="button" onclick="setRating(1)" data-star="1" class="star-btn text-amber-400">★</button>
+            <button type="button" onclick="setRating(2)" data-star="2" class="star-btn text-amber-400">★</button>
+            <button type="button" onclick="setRating(3)" data-star="3" class="star-btn text-amber-400">★</button>
+            <button type="button" onclick="setRating(4)" data-star="4" class="star-btn text-amber-400">★</button>
+            <button type="button" onclick="setRating(5)" data-star="5" class="star-btn text-amber-400">★</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5" id="revTagOptions">
+          <button type="button" onclick="toggleRevTag(this)" class="rev-tag-btn text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">好搖散</button>
+          <button type="button" onclick="toggleRevTag(this)" class="rev-tag-btn text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">容易結塊</button>
+          <button type="button" onclick="toggleRevTag(this)" class="rev-tag-btn text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">泡沫多</button>
+          <button type="button" onclick="toggleRevTag(this)" class="rev-tag-btn text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">偏甜</button>
+          <button type="button" onclick="toggleRevTag(this)" class="rev-tag-btn text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">甜度適中</button>
+          <button type="button" onclick="toggleRevTag(this)" class="rev-tag-btn text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">無糖感</button>
+          <button type="button" onclick="toggleRevTag(this)" class="rev-tag-btn text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">腸胃順暢</button>
+          <button type="button" onclick="toggleRevTag(this)" class="rev-tag-btn text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">容易脹氣</button>
+        </div>
+
+        <input id="revComment" type="text" placeholder="一句話心得（例如：奶味夠、泡冰水也散得開）..." class="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500 text-sm" />
+
+        <button id="saveReviewBtn" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
+          送出評價
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. 並排比較 Modal -->
+  <div id="compareModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 w-full max-w-2xl max-h-[88vh] rounded-2xl overflow-auto p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+        <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">並排比較</h2>
+        <button onclick="closeCompareModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-lg">✕</button>
+      </div>
+      <div id="compareTableContainer" class="overflow-x-auto text-xs"></div>
+    </div>
+  </div>
+
+  <!-- 4. 暱稱設定 Modal -->
+  <div id="userModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 w-full max-w-sm rounded-2xl p-5 space-y-3.5 shadow-2xl">
+      <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">設定你的暱稱</h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400">新增乳清或留下朋友評價時會自動帶入，僅存在你的瀏覽器中。</p>
+      <input id="nicknameInput" type="text" placeholder="輸入你的名字或暱稱..." class="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm outline-none focus:border-blue-500" />
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeUserModal()" class="px-3 py-1.5 rounded-lg text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">取消</button>
+        <button onclick="saveNickname()" class="px-4 py-1.5 rounded-lg text-xs bg-blue-600 hover:bg-blue-500 text-white font-semibold">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzC0XaT18fQ0ZdY2tuYMVAQnaXBC14S4z_xYCGPaqS-c5gWFzYqiAu0z0WCpANQmP57Hg/exec';
+    const USER_KEY = 'whey_compare_nickname';
+    const THEME_KEY = 'whey_compare_theme'; // 'dark' (預設) | 'light'
+
+    let products = [];
+    let reviews = [];
+    let currentSort = 'cp_asc';
+    let activeCategory = 'ALL'; // 'ALL' | 'CHANNEL' | 'FLAVOR' | 'TYPE' | 'REVIEW'
+    let activeSubFilter = '';
+    let nutritionBasis = 'serving'; // 'serving' | '100g'
+    let selectedIds = new Set();
+    let activeReviewProductId = null;
+    let selectedRating = 5;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      initNickname();
+      resetFormDefaults();
+      renderFilterRows();
+      fetchData(false);
+    });
+
+    function getCurrentTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      return saved === 'light' ? 'light' : 'dark';
+    }
+
+    function applyTheme(theme) {
+      const root = document.documentElement;
+      const btn = document.getElementById('themeToggleBtn');
+      if (theme === 'light') {
+        root.classList.remove('dark');
+        if (btn) btn.textContent = '🌙 深色';
+      } else {
+        root.classList.add('dark');
+        if (btn) btn.textContent = '☀️ 淺色';
+      }
+    }
+
+    function toggleTheme() {
+      const next = getCurrentTheme() === 'dark' ? 'light' : 'dark';
+      localStorage.setItem(THEME_KEY, next);
+      applyTheme(next);
+    }
+
+    function initTheme() {
+      applyTheme(getCurrentTheme());
+    }
+
+    function initNickname() {
+      const saved = localStorage.getItem(USER_KEY) || '';
+      document.getElementById('currentUserLabel').textContent = saved || '設定暱稱';
+      document.getElementById('nicknameInput').value = saved;
+    }
+
+    function openUserModal() {
+      document.getElementById('nicknameInput').value = localStorage.getItem(USER_KEY) || '';
+      document.getElementById('userModal').classList.remove('hidden');
+    }
+
+    function closeUserModal() {
+      document.getElementById('userModal').classList.add('hidden');
+    }
+
+    function saveNickname() {
+      const val = document.getElementById('nicknameInput').value.trim();
+      if (val) {
+        localStorage.setItem(USER_KEY, val);
+      } else {
+        localStorage.removeItem(USER_KEY);
+      }
+      initNickname();
+      closeUserModal();
+    }
+
+    function getAuthorName() {
+      return localStorage.getItem(USER_KEY) || '朋友';
+    }
+
+    async function fetchData(isManual) {
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = isManual ? '同步中...' : '載入中...';
+      badge.className = 'shrink-0 text-[11px] px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300';
+
+      try {
+        const res = await fetch(API_URL, { method: 'GET' });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || '讀取失敗');
+
+        products = (json.products || []).map(p => {
+          const weight = Number(p['重量(g)'] ?? p.weight) || 0;
+          const price = Number(p['價錢'] ?? p.price) || 0;
+          const cal100 = Number(p['熱量/100g'] ?? p.calories100g) || 0;
+          const pro100 = Number(p['蛋白質/100g'] ?? p.protein100g) || 0;
+          const fat100 = Number(p['脂肪/100g'] ?? p.fat100g) || 0;
+
+          const totalProteinG = weight * (pro100 / 100);
+          const costPerGp = totalProteinG > 0 ? price / totalProteinG : Infinity;
+          const kcalPerGp = pro100 > 0 ? cal100 / pro100 : Infinity;
+          const onSale = p['是否特價'] === true || String(p['是否特價']).toUpperCase() === 'TRUE';
+          const rawChannel = String(p['通路'] || '').trim();
+          const channel = (!rawChannel || rawChannel === '未指定') ? '' : rawChannel;
+
+          return {
+            id: String(p.ID || ''),
+            brand: String(p['品牌'] || '').trim(),
+            flavor: String(p['口味'] || '').trim(),
+            type: String(p['乳清形式'] || '濃縮').trim(),
+            channel,
+            onSale,
+            weight,
+            price,
+            cal100,
+            pro100,
+            fat100,
+            author: String(p['建立者'] || ''),
+            date: String(p['紀錄日期'] || ''),
+            costPerGp,
+            kcalPerGp
+          };
+        }).filter(item => item.brand || item.flavor);
+
+        reviews = (json.reviews || []).map(r => ({
+          productId: String(r.Product_ID || '').trim(),
+          reviewer: String(r['評價人暱稱'] || '匿名').trim(),
+          rating: Number(r['星等']) || 0,
+          tags: String(r['體感標籤'] || '').split(',').map(s => s.trim()).filter(Boolean),
+          comment: String(r['短評'] || '').trim(),
+          date: String(r['評價日期'] || '')
+        }));
+
+        populateCopySelect();
+        renderFilterRows();
+        renderList();
+
+        badge.textContent = '已同步';
+        badge.className = 'shrink-0 text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300';
+      } catch (err) {
+        console.error(err);
+        badge.textContent = '連線異常';
+        badge.className = 'shrink-0 text-[11px] px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300';
+        document.getElementById('productList').innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 text-center text-sm text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 space-y-2">
+            <div class="font-semibold text-rose-600 dark:text-rose-400">無法取得試算表資料</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(err.message)}</div>
+            <button onclick="fetchData(true)" class="mt-2 px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium">重試</button>
+          </div>
+        `;
+      }
+    }
+
+    function getProductReviews(productId) {
+      return reviews.filter(r => r.productId === productId);
+    }
+
+    function getRatingSummary(productId) {
+      const list = getProductReviews(productId);
+      if (!list.length) return { avg: 0, count: 0 };
+      const sum = list.reduce((acc, cur) => acc + cur.rating, 0);
+      return { avg: sum / list.length, count: list.length };
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return '';
+      const cleaned = String(dateStr).trim();
+      const match = cleaned.match(/^(\d{2,4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+      if (!match) return '';
+      const yearPart = match[1].slice(-2);
+      const monthPart = match[2].padStart(2, '0');
+      const dayPart = match[3].padStart(2, '0');
+      return `'${yearPart}/${monthPart}/${dayPart}`;
+    }
+
+    function buildProductBadgeText(p) {
+      const parts = [];
+      if (p.channel) parts.push(p.channel);
+      const formattedDate = formatShortDate(p.date);
+      if (formattedDate) parts.push(formattedDate);
+      if (p.onSale) parts.push('(特價)');
+      return parts.join(' ');
+    }
+
+    function getFlavorGroup(flavorText) {
+      const f = String(flavorText || '').trim();
+      if (!f) return '其他';
+      if (/原味|無味/.test(f)) return '原味/無味';
+      if (/奶茶|紅茶|綠茶|烏龍|伯爵|抹茶|焙茶|拿鐵|咖啡/.test(f)) return '茶咖/奶茶';
+      if (/巧克力|可可|摩卡|黑糖|焦糖|香草|草莓|芋頭|花生|芝麻/.test(f)) return '甜香/風味';
+      return '其他';
+    }
+
+    function renderFilterRows() {
+      const primaryRow = document.getElementById('primaryFilterRow');
+      const subRow = document.getElementById('subFilterRow');
+
+      const categories = [
+        { key: 'ALL', label: '全部' },
+        { key: 'CHANNEL', label: '通路' },
+        { key: 'FLAVOR', label: '口味' },
+        { key: 'TYPE', label: '形式' },
+        { key: 'REVIEW', label: '評價' }
+      ];
+
+      primaryRow.innerHTML =
+        `<span class="shrink-0 text-slate-400 dark:text-slate-500 font-medium pr-0.5">篩選：</span>` +
+        categories.map(cat => {
+          const isSelected = activeCategory === cat.key;
+          return `
+            <button
+              type="button"
+              onclick="selectCategory('${cat.key}')"
+              class="shrink-0 px-3 py-1 rounded-full font-medium transition ${
+                isSelected
+                  ? 'bg-slate-900 dark:bg-blue-600 text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+              }"
+            >${escapeHtml(cat.label)}</button>
+          `;
+        }).join('');
+
+      let subOptions = [];
+      if (activeCategory === 'CHANNEL') {
+        const channels = [...new Set(products.map(p => p.channel).filter(Boolean))];
+        subOptions = channels.map(ch => ({ value: ch, label: ch }));
+      } else if (activeCategory === 'FLAVOR') {
+        const groups = ['原味/無味', '茶咖/奶茶', '甜香/風味', '其他'];
+        subOptions = groups.map(g => ({ value: g, label: g }));
+      } else if (activeCategory === 'TYPE') {
+        const types = [...new Set(products.map(p => p.type).filter(Boolean))];
+        subOptions = types.map(t => ({ value: t, label: t }));
+      } else if (activeCategory === 'REVIEW') {
+        subOptions = [
+          { value: 'HIGH_RATE', label: '★ 4.0+' },
+          { value: 'REVIEWED', label: '💬 有評價' }
+        ];
+      }
+
+      if (activeCategory === 'ALL' || subOptions.length === 0) {
+        subRow.classList.add('hidden');
+        subRow.innerHTML = '';
+        return;
+      }
+
+      subRow.classList.remove('hidden');
+      subRow.innerHTML = subOptions.map(opt => {
+        const isActive = activeSubFilter === opt.value;
+        return `
+          <button
+            type="button"
+            onclick="selectSubFilter('${escapeJs(opt.value)}')"
+            class="shrink-0 px-2.5 py-1 rounded-full font-medium transition ${
+              isActive
+                ? 'bg-blue-600 text-white'
+                : 'bg-slate-100/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
+            }"
+          >${escapeHtml(opt.label)}</button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(catKey) {
+      if (catKey === 'ALL') {
+        activeCategory = 'ALL';
+        activeSubFilter = '';
+      } else if (activeCategory === catKey) {
+        activeCategory = 'ALL';
+        activeSubFilter = '';
+      } else {
+        activeCategory = catKey;
+        activeSubFilter = '';
+      }
+      renderFilterRows();
+      renderList();
+    }
+
+    function selectSubFilter(subVal) {
+      activeSubFilter = activeSubFilter === subVal ? '' : subVal;
+      renderFilterRows();
+      renderList();
+    }
+
+    function setSort(sortKey) {
+      currentSort = sortKey;
+      document.querySelectorAll('.sort-btn').forEach(btn => {
+        const isActive = btn.dataset.sort === sortKey;
+        btn.className = isActive
+          ? 'sort-btn py-1.5 rounded-lg transition bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 shadow-2xs font-semibold'
+          : 'sort-btn py-1.5 rounded-lg transition text-slate-600 dark:text-slate-300';
+      });
+
+      const hints = {
+        cp_asc: '依「元/gP」由低到高排序（越低越划算）',
+        kcal_asc: '依「KCAL/gP」由低到高排序（熱量效率越高）',
+        protein_desc: '依「蛋白質/100g」由高到低排序',
+        price_asc: '依「總價錢」由低到高排序'
+      };
+      document.getElementById('sortHint').textContent = hints[sortKey] || '';
+      renderList();
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      renderList();
+    }
+
+    function renderList() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !q);
+
+      let filtered = products.filter(p => {
+        if (q) {
+          const hay = `${p.brand} ${p.flavor} ${p.type} ${p.channel}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (activeCategory === 'CHANNEL' && activeSubFilter) {
+          return p.channel === activeSubFilter;
+        }
+        if (activeCategory === 'FLAVOR' && activeSubFilter) {
+          return getFlavorGroup(p.flavor) === activeSubFilter;
+        }
+        if (activeCategory === 'TYPE' && activeSubFilter) {
+          return p.type === activeSubFilter;
+        }
+        if (activeCategory === 'REVIEW' && activeSubFilter) {
+          if (activeSubFilter === 'HIGH_RATE') return getRatingSummary(p.id).avg >= 4.0;
+          if (activeSubFilter === 'REVIEWED') return getRatingSummary(p.id).count > 0;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (currentSort === 'cp_asc') return a.costPerGp - b.costPerGp;
+        if (currentSort === 'kcal_asc') return a.kcalPerGp - b.kcalPerGp;
+        if (currentSort === 'protein_desc') return b.pro100 - a.pro100;
+        if (currentSort === 'price_asc') return a.price - b.price;
+        return 0;
+      });
+
+      document.getElementById('resultCount').textContent = `共 ${filtered.length} 款`;
+
+      if (!filtered.length) {
+        document.getElementById('productList').innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-8 text-center text-sm text-slate-400 border border-slate-200 dark:border-slate-800">
+            沒有符合條件的乳清產品
+          </div>
+        `;
+        return;
+      }
+
+      document.getElementById('productList').innerHTML = filtered.map(p => {
+        const cpText = isFinite(p.costPerGp) ? `$${p.costPerGp.toFixed(2)}` : '--';
+        const kcalText = isFinite(p.kcalPerGp) ? `${p.kcalPerGp.toFixed(2)} kcal/gP` : '--';
+        const cpColor = !isFinite(p.costPerGp)
+          ? 'text-slate-400'
+          : p.costPerGp <= 1.15
+            ? 'text-emerald-600 dark:text-emerald-400'
+            : p.costPerGp >= 1.85
+              ? 'text-rose-600 dark:text-rose-400'
+              : 'text-blue-700 dark:text-blue-400';
+
+        const rate = getRatingSummary(p.id);
+        const checked = selectedIds.has(p.id);
+        const badgeText = buildProductBadgeText(p);
+
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border ${checked ? 'border-blue-500 ring-1 ring-blue-500' : 'border-slate-200/90 dark:border-slate-800'} shadow-2xs flex items-stretch justify-between gap-3 transition-colors">
+            <!-- 左側資訊區 -->
+            <div onclick="openReviewModal('${escapeJs(p.id)}')" class="min-w-0 flex-1 cursor-pointer space-y-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-slate-900 dark:text-slate-100 text-base truncate">${escapeHtml(p.brand)} ${escapeHtml(p.flavor)}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">${escapeHtml(p.type)}</span>
+                ${badgeText ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 font-medium">${escapeHtml(badgeText)}</span>` : ''}
+              </div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">
+                ${p.weight.toLocaleString()}g · <span class="font-semibold text-slate-700 dark:text-slate-200">$${p.price.toLocaleString()}</span>
+              </div>
+              <div class="text-xs text-slate-600 dark:text-slate-300 pt-0.5">
+                蛋白質 <span class="font-semibold text-slate-800 dark:text-slate-100">${p.pro100}g</span>
+                <span class="text-slate-300 dark:text-slate-700 mx-1">|</span>
+                脂肪 ${p.fat100}g
+                <span class="text-slate-300 dark:text-slate-700 mx-1">|</span>
+                熱量 ${p.cal100} kcal
+              </div>
+              <div class="text-[11px] text-amber-600 dark:text-amber-400 font-medium pt-0.5">
+                ${rate.count > 0 ? `★ ${rate.avg.toFixed(1)} (${rate.count}則評價)` : '💬 尚無評價 · 點擊寫心得'}
+              </div>
+            </div>
+
+            <!-- 右側指標與比對勾選 -->
+            <div class="w-24 shrink-0 bg-slate-50 dark:bg-slate-800/90 rounded-xl p-2 flex flex-col items-end justify-between text-right border border-slate-100 dark:border-slate-700/70">
+              <div>
+                <div class="text-lg font-extrabold leading-tight ${cpColor}">${cpText}</div>
+                <div class="text-[10px] text-slate-400 font-medium">/gP</div>
+              </div>
+              <div class="text-[11px] text-slate-600 dark:text-slate-300 font-medium leading-tight">${kcalText}</div>
+              <label class="inline-flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer pt-1 select-none">
+                <input
+                  type="checkbox"
+                  ${checked ? 'checked' : ''}
+                  onchange="toggleCompare('${escapeJs(p.id)}')"
+                  class="rounded accent-blue-600 w-3.5 h-3.5"
+                />
+                比對
+              </label>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleCompare(id) {
+      if (selectedIds.has(id)) {
+        selectedIds.delete(id);
+      } else {
+        if (selectedIds.size >= 3) {
+          alert('一次最多比較 3 款乳清');
+          renderList();
+          return;
+        }
+        selectedIds.add(id);
+      }
+      updateCompareBar();
+      renderList();
+    }
+
+    function clearCompare() {
+      selectedIds.clear();
+      updateCompareBar();
+      renderList();
+    }
+
+    function updateCompareBar() {
+      const bar = document.getElementById('compareBar');
+      if (selectedIds.size === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      document.getElementById('compareCount').textContent = selectedIds.size;
+      const names = products.filter(p => selectedIds.has(p.id)).map(p => `${p.brand} ${p.flavor}`);
+      document.getElementById('compareNames').textContent = names.join(' vs ');
+    }
+
+    function openCompareModal() {
+      const items = products.filter(p => selectedIds.has(p.id));
+      if (!items.length) return;
+
+      const rows = [
+        { label: '通路 / 日期', fn: p => buildProductBadgeText(p) || '未指定' },
+        { label: '形式', fn: p => p.type },
+        { label: '重量', fn: p => `${p.weight.toLocaleString()}g` },
+        { label: '售價', fn: p => `$${p.price.toLocaleString()}` },
+        { label: '元/gP', fn: p => isFinite(p.costPerGp) ? `$${p.costPerGp.toFixed(2)}` : '--', bold: true },
+        { label: 'KCAL/gP', fn: p => isFinite(p.kcalPerGp) ? p.kcalPerGp.toFixed(2) : '--', bold: true },
+        { label: '蛋白質/100g', fn: p => `${p.pro100}g` },
+        { label: '熱量/100g', fn: p => `${p.cal100}` },
+        { label: '脂肪/100g', fn: p => `${p.fat100}g` },
+        { label: '平均星等', fn: p => {
+          const r = getRatingSummary(p.id);
+          return r.count ? `★ ${r.avg.toFixed(1)} (${r.count})` : '無';
+        }}
+      ];
+
+      let html = '<table class="w-full border-collapse text-left"><thead><tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"><th class="p-2 text-slate-500 dark:text-slate-400">項目</th>';
+      items.forEach(p => {
+        html += `<th class="p-2 font-bold text-slate-900 dark:text-slate-100">${escapeHtml(p.brand)}<br><span class="font-normal text-slate-500 dark:text-slate-400">${escapeHtml(p.flavor)}</span></th>`;
+      });
+      html += '</tr></thead><tbody>';
+
+      rows.forEach(row => {
+        html += `<tr class="border-b border-slate-100 dark:border-slate-800"><td class="p-2 font-medium text-slate-600 dark:text-slate-400">${row.label}</td>`;
+        items.forEach(p => {
+          html += `<td class="p-2 ${row.bold ? 'font-bold text-blue-700 dark:text-blue-400' : 'text-slate-800 dark:text-slate-200'}">${escapeHtml(String(row.fn(p)))}</td>`;
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+
+      document.getElementById('compareTableContainer').innerHTML = html;
+      document.getElementById('compareModal').classList.remove('hidden');
+    }
+
+    function closeCompareModal() {
+      document.getElementById('compareModal').classList.add('hidden');
+    }
+
+    // 新增乳清表單
+    function openAddModal() {
+      document.getElementById('addModal').classList.remove('hidden');
+    }
+
+    function closeAddModal() {
+      document.getElementById('addModal').classList.add('hidden');
+    }
+
+    function resetFormDefaults() {
+      document.getElementById('addProductForm').reset();
+      document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
+      selectType('濃縮');
+      document.getElementById('fChannelSelect').value = 'OTHER';
+      handleChannelSelectChange();
+      setNutritionBasis('serving');
+      document.getElementById('aiStatusText').classList.add('hidden');
+      updateLivePreview();
+    }
+
+    function handleChannelSelectChange() {
+      const sel = document.getElementById('fChannelSelect');
+      const customInput = document.getElementById('fChannelCustom');
+      if (sel.value === 'OTHER') {
+        customInput.classList.remove('hidden');
+      } else {
+        customInput.classList.add('hidden');
+        customInput.value = '';
+      }
+    }
+
+    function getResolvedChannel() {
+      const sel = document.getElementById('fChannelSelect').value;
+      if (sel === 'OTHER') {
+        const typed = document.getElementById('fChannelCustom').value.trim();
+        return typed || '未指定';
+      }
+      return sel;
+    }
+
+    function setNutritionBasis(basis) {
+      nutritionBasis = basis === '100g' ? '100g' : 'serving';
+      const servingBtn = document.getElementById('basisServingBtn');
+      const btn100 = document.getElementById('basis100Btn');
+      const servingRow = document.getElementById('servingWeightRow');
+      const suffix = nutritionBasis === 'serving' ? '每份' : '每 100g';
+
+      if (nutritionBasis === 'serving') {
+        servingBtn.className = 'px-2 py-0.5 rounded-md bg-blue-600 text-white font-medium';
+        btn100.className = 'px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-300 font-medium';
+        servingRow.classList.remove('hidden');
+      } else {
+        btn100.className = 'px-2 py-0.5 rounded-md bg-blue-600 text-white font-medium';
+        servingBtn.className = 'px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-300 font-medium';
+        servingRow.classList.add('hidden');
+      }
+
+      document.getElementById('calLabel').textContent = `熱量 (kcal / ${suffix})`;
+      document.getElementById('proLabel').textContent = `蛋白質 (g / ${suffix})`;
+      document.getElementById('fatLabel').textContent = `脂肪 (g / ${suffix})`;
+      updateLivePreview();
+    }
+
+    function selectType(val) {
+      document.querySelectorAll('.type-chip').forEach(btn => {
+        const active = btn.dataset.val === val;
+        btn.className = active
+          ? 'type-chip px-3 py-1 rounded-full text-xs font-medium bg-blue-600 text-white'
+          : 'type-chip px-3 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200';
+      });
+    }
+
+    function getSelectedType() {
+      const active = document.querySelector('.type-chip.bg-blue-600');
+      return active ? active.dataset.val : '濃縮';
+    }
+
+    function setWeight(g) {
+      document.getElementById('fWeight').value = g;
+      updateLivePreview();
+    }
+
+    function getNormalized100gValues() {
+      const rawCal = parseFloat(document.getElementById('fCal').value) || 0;
+      const rawPro = parseFloat(document.getElementById('fPro').value) || 0;
+      const rawFat = parseFloat(document.getElementById('fFat').value) || 0;
+
+      if (nutritionBasis === '100g') {
+        return { cal100: rawCal, pro100: rawPro, fat100: rawFat, isValidServing: true };
+      }
+
+      const servingG = parseFloat(document.getElementById('fServingSize').value) || 0;
+      if (servingG <= 0) {
+        return { cal100: 0, pro100: 0, fat100: 0, isValidServing: false };
+      }
+      const factor = 100 / servingG;
+      return {
+        cal100: rawCal * factor,
+        pro100: rawPro * factor,
+        fat100: rawFat * factor,
+        isValidServing: true
+      };
+    }
+
+    function updateLivePreview() {
+      const w = parseFloat(document.getElementById('fWeight').value) || 0;
+      const price = parseFloat(document.getElementById('fPrice').value) || 0;
+      const { cal100, pro100, isValidServing } = getNormalized100gValues();
+
+      if (!isValidServing) {
+        document.getElementById('prevCp').textContent = '--';
+        document.getElementById('prevKcal').textContent = '--';
+        return;
+      }
+
+      const totalProG = w * (pro100 / 100);
+      document.getElementById('prevCp').textContent = (totalProG > 0 && price > 0)
+        ? `$${(price / totalProG).toFixed(2)}`
+        : '--';
+      document.getElementById('prevKcal').textContent = (pro100 > 0 && cal100 > 0)
+        ? `${(cal100 / pro100).toFixed(2)}`
+        : '--';
+    }
+
+    function populateCopySelect() {
+      const sel = document.getElementById('copyExistingSelect');
+      const current = sel.value;
+      sel.innerHTML = '<option value="">從既有品項複製營養成分與形式...</option>' +
+        products.map((p, idx) => `<option value="${idx}">${escapeHtml(p.brand)} ${escapeHtml(p.flavor)} (${escapeHtml(p.type)} · 蛋白${p.pro100}g/100g)</option>`).join('');
+      sel.value = current;
+    }
+
+    function copyFromExisting() {
+      const idx = document.getElementById('copyExistingSelect').value;
+      if (idx === '' || !products[idx]) return;
+      const p = products[idx];
+      if (!document.getElementById('fBrand').value) document.getElementById('fBrand').value = p.brand;
+      if (!document.getElementById('fFlavor').value) document.getElementById('fFlavor').value = p.flavor;
+      selectType(p.type || '濃縮');
+      setNutritionBasis('100g');
+      document.getElementById('fCal').value = p.cal100;
+      document.getElementById('fPro').value = p.pro100;
+      document.getElementById('fFat').value = p.fat100;
+      updateLivePreview();
+    }
+
+    // 匯入照片自動判別（先在前端壓縮圖片，失敗不影響手動輸入）
+    function triggerLabelUpload() {
+      document.getElementById('labelFileInput').click();
+    }
+
+    async function handleLabelFile(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+
+      const statusEl = document.getElementById('aiStatusText');
+      statusEl.classList.remove('hidden');
+      statusEl.textContent = '⏳ 正在壓縮照片並自動判別營養標示（若逾時可隨時改用手動輸入）...';
+
+      try {
+        const compressedBase64 = await compressImageToBase64(file, 1000, 0.78);
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 20000);
+
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'analyzeLabel',
+            imageBase64: compressedBase64,
+            mimeType: 'image/jpeg'
+          }),
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+
+        const json = await res.json();
+        if (!json.ok || !json.data) throw new Error(json.error || '判別未回傳有效資料');
+
+        const d = json.data;
+        if (d.brand && !document.getElementById('fBrand').value) document.getElementById('fBrand').value = d.brand;
+        if (d.flavor && !document.getElementById('fFlavor').value) document.getElementById('fFlavor').value = d.flavor;
+        if (d.type) selectType(d.type);
+
+        if (typeof d.servingSize === 'number' && d.servingSize > 0 && typeof d.caloriesPerServing === 'number') {
+          setNutritionBasis('serving');
+          document.getElementById('fServingSize').value = d.servingSize;
+          document.getElementById('fCal').value = d.caloriesPerServing;
+          if (typeof d.proteinPerServing === 'number') document.getElementById('fPro').value = d.proteinPerServing;
+          if (typeof d.fatPerServing === 'number') document.getElementById('fFat').value = d.fatPerServing;
+        } else {
+          setNutritionBasis('100g');
+          if (typeof d.calories100g === 'number') document.getElementById('fCal').value = d.calories100g;
+          if (typeof d.protein100g === 'number') document.getElementById('fPro').value = d.protein100g;
+          if (typeof d.fat100g === 'number') document.getElementById('fFat').value = d.fat100g;
+        }
+
+        updateLivePreview();
+        statusEl.textContent = '✅ 已填入判別結果，請核對數字並補齊總重量與售價。';
+      } catch (err) {
+        statusEl.textContent = `⚠️ 自動判別暫時無法完成（${err.name === 'AbortError' ? '逾時' : err.message}），可直接手動輸入。`;
+      }
+    }
+
+    function compressImageToBase64(file, maxDim, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve(dataUrl.split(',')[1]);
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function submitNewProduct(e) {
+      e.preventDefault();
+
+      const rawCal = Number(document.getElementById('fCal').value);
+      const rawPro = Number(document.getElementById('fPro').value);
+      const rawFat = Number(document.getElementById('fFat').value);
+      const servingSize = nutritionBasis === 'serving' ? Number(document.getElementById('fServingSize').value) : 100;
+
+      if (nutritionBasis === 'serving' && (!servingSize || servingSize <= 0)) {
+        alert('請填寫有效的每份重量 (g) 以便後台換算');
+        return;
+      }
+
+      const factor = nutritionBasis === 'serving' ? (100 / servingSize) : 1;
+      const cal100 = Number((rawCal * factor).toFixed(2));
+      const pro100 = Number((rawPro * factor).toFixed(2));
+      const fat100 = Number((rawFat * factor).toFixed(2));
+
+      const btn = document.getElementById('saveProductBtn');
+      btn.disabled = true;
+      btn.textContent = '寫入中...';
+
+      const payload = {
+        action: 'addProduct',
+        data: {
+          brand: document.getElementById('fBrand').value.trim(),
+          flavor: document.getElementById('fFlavor').value.trim(),
+          type: getSelectedType(),
+          channel: getResolvedChannel(),
+          onSale: document.getElementById('fOnSale').checked,
+          weight: Number(document.getElementById('fWeight').value),
+          price: Number(document.getElementById('fPrice').value),
+          nutritionBasis,
+          servingSize: nutritionBasis === 'serving' ? servingSize : null,
+          rawInput: {
+            calories: rawCal,
+            protein: rawPro,
+            fat: rawFat
+          },
+          calories100g: cal100,
+          protein100g: pro100,
+          fat100g: fat100,
+          author: getAuthorName(),
+          date: document.getElementById('fDate').value || new Date().toISOString().slice(0, 10)
+        }
+      };
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || '寫入失敗');
+
+        closeAddModal();
+        resetFormDefaults();
+        await fetchData(true);
+      } catch (err) {
+        alert('儲存失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '儲存到試算表';
+      }
+    }
+
+    // 評價 Modal
+    function openReviewModal(productId) {
+      const p = products.find(item => item.id === productId);
+      if (!p) return;
+      activeReviewProductId = productId;
+
+      document.getElementById('revProductTitle').textContent = `${p.brand} ${p.flavor}`;
+      const metaParts = [p.type, buildProductBadgeText(p), `${p.weight}g / $${p.price}`].filter(Boolean);
+      document.getElementById('revProductMeta').textContent = metaParts.join(' · ');
+      document.getElementById('revComment').value = '';
+      document.querySelectorAll('.rev-tag-btn').forEach(b => {
+        b.className = 'rev-tag-btn text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200';
+      });
+      setRating(5);
+      renderReviewDetails(productId);
+
+      document.getElementById('reviewModal').classList.remove('hidden');
+    }
+
+    function closeReviewModal() {
+      document.getElementById('reviewModal').classList.add('hidden');
+      activeReviewProductId = null;
+    }
+
+    function setRating(n) {
+      selectedRating = n;
+      document.querySelectorAll('.star-btn').forEach(btn => {
+        const s = Number(btn.dataset.star);
+        btn.className = s <= n ? 'star-btn text-amber-400' : 'star-btn text-slate-300 dark:text-slate-600';
+      });
+    }
+
+    function toggleRevTag(btn) {
+      const isSelected = btn.classList.contains('bg-emerald-600');
+      btn.className = isSelected
+        ? 'rev-tag-btn text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+        : 'rev-tag-btn text-xs px-2.5 py-1 rounded-full bg-emerald-600 text-white font-medium';
+    }
+
+    function renderReviewDetails(productId) {
+      const list = getProductReviews(productId);
+      const tagCounts = {};
+      list.forEach(r => {
+        r.tags.forEach(t => {
+          tagCounts[t] = (tagCounts[t] || 0) + 1;
+        });
+      });
+
+      const tagEntries = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
+      document.getElementById('revTagStats').innerHTML = tagEntries.length
+        ? tagEntries.map(([tag, cnt]) => `<span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">${escapeHtml(tag)} (${cnt})</span>`).join('')
+        : '<span class="text-xs text-slate-400">尚無體感標籤統計</span>';
+
+      document.getElementById('revList').innerHTML = list.length
+        ? list.map(r => `
+            <div class="bg-slate-50 dark:bg-slate-800/80 rounded-xl p-2.5 border border-slate-100 dark:border-slate-700/70 space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-800 dark:text-slate-100">${escapeHtml(r.reviewer)}</span>
+                <span class="text-amber-500 font-semibold">${'★'.repeat(r.rating)}${'☆'.repeat(Math.max(0, 5 - r.rating))}</span>
+              </div>
+              ${r.tags.length ? `<div class="text-[11px] text-emerald-700 dark:text-emerald-400">${escapeHtml(r.tags.join(' · '))}</div>` : ''}
+              ${r.comment ? `<div class="text-xs text-slate-600 dark:text-slate-300">${escapeHtml(r.comment)}</div>` : ''}
+            </div>
+          `).join('')
+        : '<div class="text-xs text-slate-400 py-2">目前還沒有朋友留下評價，成為第一個分享心得的人吧！</div>';
+    }
+
+    async function submitNewReview(e) {
+      e.preventDefault();
+      if (!activeReviewProductId) return;
+
+      const btn = document.getElementById('saveReviewBtn');
+      btn.disabled = true;
+      btn.textContent = '送出中...';
+
+      const selectedTags = [...document.querySelectorAll('.rev-tag-btn.bg-emerald-600')].map(b => b.textContent.trim());
+      const payload = {
+        action: 'addReview',
+        data: {
+          productId: activeReviewProductId,
+          reviewer: getAuthorName(),
+          rating: selectedRating,
+          tags: selectedTags,
+          comment: document.getElementById('revComment').value.trim(),
+          date: new Date().toISOString().slice(0, 10)
+        }
+      };
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || '送出失敗');
+
+        await fetchData(true);
+        if (activeReviewProductId) {
+          renderReviewDetails(activeReviewProductId);
+        }
+        document.getElementById('revComment').value = '';
+        document.querySelectorAll('.rev-tag-btn').forEach(b => {
+          b.className = 'rev-tag-btn text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200';
+        });
+      } catch (err) {
+        alert('評價送出失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '送出評價';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function escapeJs(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, '\'');
+    }
+  </script>
+</body>
+</html>
