@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>乳清蛋白比價與評價</title>
+  <!-- 手機桌面安裝（Add to Home Screen）專屬圖示與設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="乳清比價" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#020617" />
+  <link id="appIconLink" rel="icon" type="image/png" />
+  <link id="appleTouchIconLink" rel="apple-touch-icon" />
+  <link id="manifestLink" rel="manifest" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -32,7 +42,7 @@
     }
   </style>
 </head>
-<body class="bg-[#f4f6f9] dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+<body class="pb-24 bg-[#f4f6f9] dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
 
   <!-- 頂部固定操作區 -->
   <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-xs transition-colors">
@@ -85,29 +95,17 @@
     </div>
   </header>
 
-  <!-- 主體清單與底部常駐無框新增頁框 -->
-  <main class="max-w-2xl mx-auto px-3.5 pt-3 pb-8">
+  <!-- 主體清單 -->
+  <main class="max-w-2xl mx-auto px-3.5 pt-3">
     <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-2 px-0.5">
       <span id="resultCount">共 0 款</span>
       <span id="sortHint">依「元/gP」由低到高排序</span>
     </div>
     <div id="productList" class="space-y-2.5"></div>
-
-    <!-- 底部常駐無框頁框（非浮動、不遮蓋卡片，靠右觸發新增） -->
-    <section aria-label="新增乳清入口" class="mt-5 pt-2 flex items-center justify-between gap-3 bg-[#f4f6f9] dark:bg-slate-950 transition-colors">
-      <span class="text-xs text-slate-400 dark:text-slate-500">找不到想比較的口味或價格嗎？</span>
-      <button
-        type="button"
-        onclick="openAddModal()"
-        class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-xs active:scale-95 transition"
-      >
-        ＋新增產品資料
-      </button>
-    </section>
   </main>
 
-  <!-- 底部浮動比較列 -->
-  <div id="compareBar" class="hidden fixed bottom-5 left-3.5 right-3.5 z-30 max-w-2xl mx-auto">
+  <!-- 底部浮動比較列（位於常駐新增頁框上方） -->
+  <div id="compareBar" class="hidden fixed bottom-16 left-3.5 right-3.5 z-30 max-w-2xl mx-auto">
     <div class="bg-slate-900 dark:bg-slate-800 text-white border border-slate-700/80 rounded-2xl px-4 py-2.5 shadow-lg flex items-center justify-between gap-2">
       <div class="min-w-0">
         <div class="text-xs text-slate-300">已勾選 <span id="compareCount" class="font-bold text-white">0</span>/3 款比對</div>
@@ -119,6 +117,20 @@
       </div>
     </div>
   </div>
+
+  <!-- 底部常駐無框新增頁框（不用框線、與主頁同底色、隨時可見不須拉到底） -->
+  <footer aria-label="新增乳清常駐列" class="fixed bottom-0 inset-x-0 z-20 bg-[#f4f6f9]/95 dark:bg-slate-950/95 backdrop-blur-xs transition-colors">
+    <div class="max-w-2xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-3">
+      <span class="text-xs text-slate-400 dark:text-slate-500 truncate">找不到想比較的口味或價格嗎？</span>
+      <button
+        type="button"
+        onclick="openAddModal()"
+        class="shrink-0 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-xs active:scale-95 transition"
+      >
+        ＋新增產品資料
+      </button>
+    </div>
+  </footer>
 
   <!-- 1. 新增乳清 Modal -->
   <div id="addModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center">
@@ -192,23 +204,20 @@
           <input id="fChannelCustom" type="text" placeholder="手動輸入通路名稱（未填則視為未指定）" class="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500" />
         </div>
 
-        <!-- 總重量（建議按鈕在重量格上方、無微調箭頭）與售價（無微調箭頭） -->
+        <!-- 總重量（僅保留 500、1000 與「總重量 (g) *」同一排靠右對齊輸入框）與售價 -->
         <div class="grid grid-cols-2 gap-2.5 items-end">
           <div>
-            <div class="flex items-center justify-between gap-1 mb-1 flex-wrap">
-              <label class="text-xs font-medium text-slate-600 dark:text-slate-400">總重量 (g) *</label>
-              <div class="flex gap-1">
-                <button type="button" onclick="setWeight(500)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">500</button>
-                <button type="button" onclick="setWeight(1000)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">1000</button>
-                <button type="button" onclick="setWeight(2000)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">2000</button>
-                <button type="button" onclick="setWeight(2270)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">2270</button>
-                <button type="button" onclick="setWeight(2500)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">2500</button>
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <label for="fWeight" class="text-xs font-medium text-slate-600 dark:text-slate-400 shrink-0">總重量 (g) *</label>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="setWeight(500)" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">500</button>
+                <button type="button" onclick="setWeight(1000)" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">1000</button>
               </div>
             </div>
             <input id="fWeight" required type="number" step="any" min="1" inputmode="decimal" oninput="updateLivePreview()" placeholder="例如：1000" class="no-spinner w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">售價（元）*</label>
+            <label for="fPrice" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">售價（元）*</label>
             <input id="fPrice" required type="number" step="any" min="1" inputmode="decimal" oninput="updateLivePreview()" placeholder="例如：899" class="no-spinner w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500" />
           </div>
         </div>
@@ -360,12 +369,148 @@
     let selectedRating = 5;
 
     document.addEventListener('DOMContentLoaded', () => {
+      initAppIconAndManifest();
       initTheme();
       initNickname();
       resetFormDefaults();
       renderFilterRows();
       fetchData(false);
     });
+
+    // 動態產生專屬手機安裝 Icon（搖搖杯 + 蛋白質 CP 標籤設計）並綁定 Apple Touch Icon 與 Web Manifest
+    function initAppIconAndManifest() {
+      try {
+        const size = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        // 1. 深邃夜空藍漸層圓角底（iOS 會自動裁圓角，Android 顯示圓角方形）
+        const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+        bgGrad.addColorStop(0, '#0f172a');
+        bgGrad.addColorStop(0.55, '#1e3a8a');
+        bgGrad.addColorStop(1, '#2563eb');
+        ctx.fillStyle = bgGrad;
+        roundRectPath(ctx, 0, 0, size, size, 112);
+        ctx.fill();
+
+        // 2. 背景柔和光暈
+        const glow = ctx.createRadialGradient(size * 0.3, size * 0.25, 20, size * 0.35, size * 0.3, 280);
+        glow.addColorStop(0, 'rgba(96, 165, 250, 0.35)');
+        glow.addColorStop(1, 'rgba(37, 99, 235, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, size, size);
+
+        // 3. 搖搖杯杯身（半透明科技感白藍）
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(168, 178);
+        ctx.lineTo(344, 178);
+        ctx.lineTo(320, 412);
+        ctx.quadraticCurveTo(318, 432, 298, 432);
+        ctx.lineTo(214, 432);
+        ctx.quadraticCurveTo(194, 432, 192, 412);
+        ctx.closePath();
+        const cupGrad = ctx.createLinearGradient(168, 178, 344, 432);
+        cupGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+        cupGrad.addColorStop(1, 'rgba(219, 234, 254, 0.92)');
+        ctx.fillStyle = cupGrad;
+        ctx.fill();
+
+        // 杯內乳清液體波浪（琥珀金 / 奶茶暖色調）
+        ctx.clip();
+        const liquidGrad = ctx.createLinearGradient(170, 270, 340, 432);
+        liquidGrad.addColorStop(0, '#38bdf8');
+        liquidGrad.addColorStop(1, '#0284c7');
+        ctx.fillStyle = liquidGrad;
+        ctx.beginPath();
+        ctx.moveTo(160, 285);
+        ctx.bezierCurveTo(215, 265, 275, 305, 355, 280);
+        ctx.lineTo(355, 440);
+        ctx.lineTo(160, 440);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // 4. 搖搖杯杯蓋與飲水口
+        ctx.fillStyle = '#60a5fa';
+        roundRectPath(ctx, 152, 142, 208, 34, 14);
+        ctx.fill();
+
+        ctx.fillStyle = '#93c5fd';
+        roundRectPath(ctx, 182, 114, 148, 28, 12);
+        ctx.fill();
+
+        // 飲水翻蓋小扣
+        ctx.fillStyle = '#38bdf8';
+        roundRectPath(ctx, 274, 92, 46, 30, 10);
+        ctx.fill();
+
+        // 5. 杯身中央高辨識度「gP」蛋白質標章
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 94px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('gP', 256, 336);
+
+        // 6. 右上角綠色 CP 值「$」小徽章
+        ctx.beginPath();
+        ctx.arc(374, 148, 52, 0, Math.PI * 2);
+        ctx.fillStyle = '#10b981';
+        ctx.fill();
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 58px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText('$', 374, 150);
+
+        const pngDataUrl = canvas.toDataURL('image/png');
+        const iconLink = document.getElementById('appIconLink');
+        const appleLink = document.getElementById('appleTouchIconLink');
+        if (iconLink) iconLink.href = pngDataUrl;
+        if (appleLink) appleLink.href = pngDataUrl;
+
+        // 動態注入 Web App Manifest 供 Android / Chrome 安裝使用
+        const manifestObj = {
+          name: '乳清蛋白比價與評價',
+          short_name: '乳清比價',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#020617',
+          theme_color: '#020617',
+          icons: [
+            {
+              src: pngDataUrl,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestLink = document.getElementById('manifestLink');
+        if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+      } catch (e) {
+        console.warn('Icon generation skipped:', e);
+      }
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
 
     function getCurrentTheme() {
       const saved = localStorage.getItem(THEME_KEY);
@@ -375,12 +520,15 @@
     function applyTheme(theme) {
       const root = document.documentElement;
       const btn = document.getElementById('themeToggleBtn');
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
       if (theme === 'light') {
         root.classList.remove('dark');
         if (btn) btn.textContent = '🌙 深色';
+        if (themeMeta) themeMeta.setAttribute('content', '#f4f6f9');
       } else {
         root.classList.add('dark');
         if (btn) btn.textContent = '☀️ 淺色';
+        if (themeMeta) themeMeta.setAttribute('content', '#020617');
       }
     }
 
@@ -1256,7 +1404,7 @@
     }
 
     function escapeJs(str) {
-      return String(str).replace(/\\/g, '\\\\').replace(/'/g, '\'');
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
   </script>
 </body>
