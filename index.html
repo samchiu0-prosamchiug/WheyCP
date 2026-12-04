@@ -1131,19 +1131,19 @@
       document.getElementById('labelFileInput').click();
     }
 
-    async function handleLabelFile(event) {
+async function handleLabelFile(event) {
       const file = event.target.files?.[0];
       event.target.value = '';
       if (!file) return;
 
       const statusEl = document.getElementById('aiStatusText');
       statusEl.classList.remove('hidden');
-      statusEl.textContent = '⏳ 正在壓縮照片並自動判別營養標示（若逾時可隨時改用手動輸入）...';
+      statusEl.textContent = '⏳ 正在辨識台灣營養標示...';
 
       try {
-        const compressedBase64 = await compressImageToBase64(file, 1000, 0.78);
+        const compressedBase64 = await compressImageToBase64(file, 850, 0.75);
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 20000);
+        const timer = setTimeout(() => controller.abort(), 12000);
 
         const res = await fetch(API_URL, {
           method: 'POST',
@@ -1165,6 +1165,7 @@
         if (d.flavor && !document.getElementById('fFlavor').value) document.getElementById('fFlavor').value = d.flavor;
         if (d.type) selectType(d.type);
 
+        // 優先採用每份原始數字，交由程式算式自動換算每 100g
         if (typeof d.servingSize === 'number' && d.servingSize > 0 && typeof d.caloriesPerServing === 'number') {
           setNutritionBasis('serving');
           document.getElementById('fServingSize').value = d.servingSize;
@@ -1179,12 +1180,12 @@
         }
 
         updateLivePreview();
-        statusEl.textContent = '✅ 已填入判別結果，請核對數字並補齊總重量與售價。';
+        statusEl.textContent = '✅ 已填入標示數值並自動換算，請補齊總重量與售價。';
       } catch (err) {
-        statusEl.textContent = `⚠️ 自動判別暫時無法完成（${err.name === 'AbortError' ? '逾時' : err.message}），可直接手動輸入。`;
+        statusEl.textContent = `⚠️ 辨識逾時或無法判別（${err.name === 'AbortError' ? '超過 12 秒' : err.message}），可直接手動輸入。`;
       }
     }
-
+    
     function compressImageToBase64(file, maxDim, quality) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
